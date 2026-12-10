@@ -17,17 +17,24 @@ DEP_CATEGORIES ?=
 JAVADOC_PACKAGES ?=
 NATIVE_PACKAGES ?=
 
-# We use the latest version of the ECJ compiler, within the A2 repository with the highest priority;
+# We use the latest version of the build third-parties, within the A2 repository with the highest priority;
 # that is, an older version in /usr/local/share would have priority on a newer one in /usr/share.
-ECJ_JAR=$(firstword \
+ECJ_JAR ?= $(firstword \
 	$(foreach base, $(A2_BASE), \
 		$(call reverse, $(sort $(filter-out %.src.jar, $(wildcard $(base)/org.argeo.tp.build/org.eclipse.jdt.core.compiler.batch.$(ECJ_MAJOR).*.jar)))) \
 	) \
 )
 
-# Third-party libraries
-LOGGER_JAR ?= $(firstword $(foreach base, $(A2_BASE), $(wildcard $(base)/log/syslogger/org.argeo.tp/org.argeo.tp.syslogger.$(SYSLOGGER_BRANCH).jar)))
-BNDLIB_JAR ?= $(firstword $(foreach base, $(A2_BASE), $(wildcard $(base)/org.argeo.tp.build/biz.aQute.bndlib.$(BNDLIB_BRANCH).jar)))
+LOGGER_JAR ?= $(firstword \
+	$(foreach base, $(A2_BASE), \
+		$(call reverse, $(sort $(filter-out %.src.jar, $(wildcard $(base)/log/syslogger/org.argeo.tp/org.argeo.tp.syslogger.$(SYSLOGGER_MAJOR).*.jar)))) \
+	) \
+)
+BNDLIB_JAR ?= $(firstword \
+	$(foreach base, $(A2_BASE), \
+		$(call reverse, $(sort $(filter-out %.src.jar, $(wildcard $(base)/org.argeo.tp.build/biz.aQute.bndlib.$(BNDLIB_MAJOR).*.jar)))) \
+	) \
+)
 
 ARGEO_MAKE_CLASSPATH ?= $(LOGGER_JAR):$(ECJ_JAR):$(BNDLIB_JAR)
 

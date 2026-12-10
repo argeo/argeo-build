@@ -6,9 +6,16 @@ include $(ARGEO_BUILD_BASE)common.mk
 
 A2_BASE ?=/usr/share/a2 /usr/local/share/a2 $(A2_OUTPUT)
 
-# Third-party libraries
-LOGGER_JAR ?= $(firstword $(foreach base, $(A2_BASE), $(wildcard $(base)/log/syslogger/org.argeo.tp/org.argeo.tp.syslogger.$(SYSLOGGER_BRANCH).jar)))
-BNDLIB_JAR ?= $(firstword $(foreach base, $(A2_BASE), $(wildcard $(base)/org.argeo.tp.build/biz.aQute.bndlib.$(BNDLIB_BRANCH).jar)))
+LOGGER_JAR ?= $(firstword \
+	$(foreach base, $(A2_BASE), \
+		$(call reverse, $(sort $(filter-out %.src.jar, $(wildcard $(base)/log/syslogger/org.argeo.tp/org.argeo.tp.syslogger.$(SYSLOGGER_MAJOR).*.jar)))) \
+	) \
+)
+BNDLIB_JAR ?= $(firstword \
+	$(foreach base, $(A2_BASE), \
+		$(call reverse, $(sort $(filter-out %.src.jar, $(wildcard $(base)/org.argeo.tp.build/biz.aQute.bndlib.$(BNDLIB_MAJOR).*.jar)))) \
+	) \
+)
 
 # Internal variables
 ARGEO_REPACKAGE = $(JVM) -cp $(LOGGER_JAR):$(BNDLIB_JAR) $(ARGEO_BUILD_BASE)src/org/argeo/build/Repackage.java
