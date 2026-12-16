@@ -1,6 +1,6 @@
 ARGEO_BUILD_BASE := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))..)
 
-ifneq ($(MSYS_VERSION),0) # MSYS
+ifneq ($(MSYS_VERSION),) # MSYS
 ifneq (,$(VCIDEInstallDir))
 MSVC_IDE_BASE=$(shell cygpath -m '$(VCIDEInstallDir)\\..')
 else
@@ -34,6 +34,30 @@ A2_BUILD_INDEP_ONLY ?= OFF
 
 CMAKE_BUILD_TYPE ?= Release
 
+ifeq ($(MSYSTEM),CLANG64)
+ARGEO_CMAKE_COMPILER ?= clang
+endif
+
+# default (Linux)
+ifeq ($(MSYSTEM),)
+ifneq ($(CMAKE),$(MSVC_CMAKE))
+ARGEO_CMAKE_COMPILER ?= clang
+endif
+endif
+
+ifeq ($(ARGEO_CMAKE_COMPILER),clang)
+ARGEO_CMAKE_COMPILERS ?=\
+-DCMAKE_C_COMPILER=clang \
+-DCMAKE_CXX_COMPILER=clang++ \
+-DCMAKE_CXX_FLAGS=-stdlib=libc++ \
+-DCMAKE_LINKER_TYPE=LLD
+
+export CC = clang
+export CXX = clang++
+export LD = ld.lld
+
+endif
+
 cmake-all:
 	$(CMAKE) -B $(BUILD_BASE) . \
 	 -DCMAKE_BUILD_TYPE=$(CMAKE_BUILD_TYPE) \
@@ -62,10 +86,11 @@ else
 endif
 
 cmake-describe:
-	echo SDK_SRC_BASE=$(SDK_SRC_BASE)
-	echo SDK_BUILD_BASE=$(SDK_BUILD_BASE)
-	echo BUILD_BASE=$(BUILD_BASE)
-	echo JAVA_HOME=$(JAVA_HOME)
-	echo A2_OUTPUT=$(A2_OUTPUT)
+	@echo SDK_SRC_BASE=$(SDK_SRC_BASE)
+	@echo SDK_BUILD_BASE=$(SDK_BUILD_BASE)
+	@echo BUILD_BASE=$(BUILD_BASE)
+	@echo JAVA_HOME=$(JAVA_HOME)
+	@echo A2_OUTPUT=$(A2_OUTPUT)
+	@echo ARGEO_CMAKE_COMPILER=$(ARGEO_CMAKE_COMPILER)
 
 .PHONY: cmake-all cmake-clean cmake-distclean cmake-install cmake-describe
