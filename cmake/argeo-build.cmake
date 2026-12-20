@@ -209,10 +209,14 @@ endmacro() # a2_build_sdk_module
 
 ## Run as test a Java class from within a module ##
 macro(a2_add_test_java TEST_CLASS)
-	set(_a2_test_lib_dirs
-	 "${A2_OUTPUT}/lib/${TARGET_NATIVE_CATEGORY_PREFIX}/${A2_CATEGORY}"
-	 "${A2_OUTPUT}/lib/${TARGET_NATIVE_CATEGORY_PREFIX}"
-	)
+	if(${A2_INSTALL_MODE} STREQUAL "a2")
+		set(_a2_test_lib_dirs
+		 "${A2_OUTPUT}/lib/${TARGET_NATIVE_CATEGORY_PREFIX}/${A2_CATEGORY}"
+		 "${A2_OUTPUT}/lib/${TARGET_NATIVE_CATEGORY_PREFIX}"
+		)
+	else()
+		set(_a2_test_lib_dirs "${CMAKE_BINARY_DIR}")
+	endif()
 	cmake_path(CONVERT "${_a2_test_lib_dirs}" TO_NATIVE_PATH_LIST _a2_test_lib_path)
 
 	add_test(NAME ${TEST_CLASS} COMMAND
@@ -226,15 +230,27 @@ macro(a2_add_test_java TEST_CLASS)
 	
 	if(WIN32)
 	    # Automatically manages the semicolon separator on Windows
-	    set_property(TEST ${TEST_CLASS} PROPERTY ENVIRONMENT_MODIFICATION
-	        "PATH=path_list_prepend:${A2_OUTPUT}/lib/${TARGET_NATIVE_CATEGORY_PREFIX}"
-	        "PATH=path_list_prepend:${A2_OUTPUT}/lib/${TARGET_NATIVE_CATEGORY_PREFIX}/${A2_CATEGORY}"
-	    )
+	    if(${A2_INSTALL_MODE} STREQUAL "a2")
+	        set_property(TEST ${TEST_CLASS} PROPERTY ENVIRONMENT_MODIFICATION
+	            "PATH=path_list_prepend:${A2_OUTPUT}/lib/${TARGET_NATIVE_CATEGORY_PREFIX}"
+	            "PATH=path_list_prepend:${A2_OUTPUT}/lib/${TARGET_NATIVE_CATEGORY_PREFIX}/${A2_CATEGORY}"
+	        )
+	    else()
+	        set_property(TEST ${TEST_CLASS} PROPERTY ENVIRONMENT_MODIFICATION
+	            "PATH=path_list_prepend:${CMAKE_BINARY_DIR}"
+	        )
+	    endif()
 	else()
-	    set_property(TEST ${TEST_CLASS} PROPERTY ENVIRONMENT_MODIFICATION
-	        "LD_LIBRARY_PATH=path_list_prepend:${A2_OUTPUT}/lib/${TARGET_NATIVE_CATEGORY_PREFIX}"
-	        "LD_LIBRARY_PATH=path_list_prepend:${A2_OUTPUT}/lib/${TARGET_NATIVE_CATEGORY_PREFIX}/${A2_CATEGORY}"
-	    )
+	    if(${A2_INSTALL_MODE} STREQUAL "a2")
+	        set_property(TEST ${TEST_CLASS} PROPERTY ENVIRONMENT_MODIFICATION
+	            "LD_LIBRARY_PATH=path_list_prepend:${A2_OUTPUT}/lib/${TARGET_NATIVE_CATEGORY_PREFIX}"
+	            "LD_LIBRARY_PATH=path_list_prepend:${A2_OUTPUT}/lib/${TARGET_NATIVE_CATEGORY_PREFIX}/${A2_CATEGORY}"
+	        )
+	    else()
+	        set_property(TEST ${TEST_CLASS} PROPERTY ENVIRONMENT_MODIFICATION
+	            "LD_LIBRARY_PATH=path_list_prepend:${CMAKE_BINARY_DIR}"
+	        )
+	    endif()
 	endif()
 endmacro() # a2_add_test_java
 
@@ -263,23 +279,22 @@ macro(a2_jni_target TARGET)
 	endif()
 	target_compile_features(${TARGET} PRIVATE ${A2_CXX_STD})
 	
-	# TODO simplify/factorize this
-	if(MINGW)
-		# bin is used as output directory in MSYS
-		set_target_properties(${TARGET} PROPERTIES RUNTIME_OUTPUT_DIRECTORY
-		 "${A2_OUTPUT}/lib/${TARGET_NATIVE_CATEGORY_PREFIX}/${A2_CATEGORY}")
-		set_target_properties(${TARGET} PROPERTIES ARCHIVE_OUTPUT_DIRECTORY
-		 "${A2_OUTPUT}/lib/${TARGET_NATIVE_CATEGORY_PREFIX}/${A2_CATEGORY}")
-	elseif(MSVC)
-		# bin is used as output directory in MSVC
-		set_target_properties(${TARGET} PROPERTIES RUNTIME_OUTPUT_DIRECTORY
-		 $<1:${A2_OUTPUT}/lib/${TARGET_NATIVE_CATEGORY_PREFIX}/${A2_CATEGORY}>)
-		set_target_properties(${TARGET} PROPERTIES ARCHIVE_OUTPUT_DIRECTORY
-		 $<1:${A2_OUTPUT}/lib/${TARGET_NATIVE_CATEGORY_PREFIX}/${A2_CATEGORY}>)
+	if(${A2_INSTALL_MODE} STREQUAL "a2")
+		set(_a2_jni_output_dir "${A2_OUTPUT}/lib/${TARGET_NATIVE_CATEGORY_PREFIX}/${A2_CATEGORY}")
 	else()
-		set_target_properties(${TARGET} PROPERTIES LIBRARY_OUTPUT_DIRECTORY
-		 "${A2_OUTPUT}/lib/${TARGET_NATIVE_CATEGORY_PREFIX}/${A2_CATEGORY}")
-	endif() # MINGW
+		set(_a2_jni_output_dir "${CMAKE_BINARY_DIR}")
+	endif()
+
+	if(MINGW OR MSVC)
+		set_target_properties(${TARGET} PROPERTIES
+		 RUNTIME_OUTPUT_DIRECTORY $<1:${_a2_jni_output_dir}>
+		 ARCHIVE_OUTPUT_DIRECTORY $<1:${_a2_jni_output_dir}>
+		)
+	else()
+		set_target_properties(${TARGET} PROPERTIES
+		 LIBRARY_OUTPUT_DIRECTORY $<1:${_a2_jni_output_dir}>
+		)
+	endif()
 	
 	if(${A2_INSTALL_MODE} STREQUAL "a2")
 		install(TARGETS ${TARGET} LIBRARY DESTINATION lib/${CMAKE_LIBRARY_ARCHITECTURE})
